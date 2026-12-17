@@ -28,11 +28,10 @@ export default function RoomsPage() {
   )
 
   const [contacts, setContacts] = useState<Contact[]>([])
-  const [filterType, setFilterType] = useState<'all' | RoomType>('all')
+  const [filterType, setFilterType] = useState<'all' | 'mine' | RoomType>('all')
   const [creating, setCreating] = useState(false)
   const [name, setName] = useState('')
   const [type, setType] = useState<RoomType>('TEMPORARY')
-  const [capacity, setCapacity] = useState(20)
   const [description, setDescription] = useState('')
   const [scheduledAt, setScheduledAt] = useState('')
   const [isRestricted, setIsRestricted] = useState(false)
@@ -123,7 +122,7 @@ export default function RoomsPage() {
       await roomService.create({
         name: name.trim(),
         type,
-        capacity,
+        capacity: 20,
         description: description.trim() || undefined,
         scheduled_at: scheduledAt ? new Date(scheduledAt).toISOString() : null,
         is_restricted: isRestricted || selectedMemberIds.length > 0,
@@ -131,7 +130,6 @@ export default function RoomsPage() {
       })
       setName('')
       setType('TEMPORARY')
-      setCapacity(20)
       setDescription('')
       setScheduledAt('')
       setIsRestricted(false)
@@ -156,27 +154,32 @@ export default function RoomsPage() {
     }
   }
 
-  const filteredRooms = rooms.filter((r) => (filterType === 'all' ? true : r.type === filterType))
+  const filteredRooms = rooms.filter((r) => {
+    if (filterType === 'all') return true
+    if (filterType === 'mine') return r.created_by_user_id === me?.id
+    return r.type === filterType
+  })
 
   return (
     <>
       <PageHeader
         title="Office Rooms Directory"
-        description="Create permanent or temporary meeting rooms and jump into a live audio/video call."
+        description="Create recurring team rooms or scheduled one-time meetings and jump into a live audio/video call."
         actions={
           <Button variant="primary" onClick={() => setCreating((v) => !v)}>
             <Plus size={15} className="mr-1.5 inline" />
-            {creating ? 'Cancel' : canCreatePermanent ? 'Create Room' : 'Create Temporary Room'}
+            {creating ? 'Cancel' : canCreatePermanent ? 'Create Room' : 'Schedule Meeting'}
           </Button>
         }
       />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex rounded-lg border border-line bg-white p-1">
+        <div className="inline-flex flex-wrap rounded-lg border border-line bg-white p-1">
           {([
-            { value: 'all', label: `All Rooms (${rooms.length})` },
-            { value: 'PERMANENT', label: `Permanent (${rooms.filter((r) => r.type === 'PERMANENT').length})` },
-            { value: 'TEMPORARY', label: `Temporary (${rooms.filter((r) => r.type === 'TEMPORARY').length})` },
+            { value: 'all', label: `All Meetings (${rooms.length})` },
+            { value: 'mine', label: `My Meetings (${rooms.filter((r) => r.created_by_user_id === me?.id).length})` },
+            { value: 'PERMANENT', label: `Team Rooms (${rooms.filter((r) => r.type === 'PERMANENT').length})` },
+            { value: 'TEMPORARY', label: `Scheduled (${rooms.filter((r) => r.type === 'TEMPORARY').length})` },
           ] as const).map((opt) => (
             <button
               key={opt.value}
@@ -200,31 +203,20 @@ export default function RoomsPage() {
               <input
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. Engineering Huddle or All-Hands"
+                placeholder="e.g. Tech Team Standup or Sales Client Sync"
                 className="w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink focus:border-brand-400 focus:outline-none"
               />
             </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium text-ink-muted">Type</label>
+            <div className="sm:col-span-2">
+              <label className="mb-1 block text-xs font-medium text-ink-muted">Meeting Type</label>
               <select
                 value={type}
                 onChange={(e) => setType(e.target.value as RoomType)}
                 className="w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink focus:border-brand-400 focus:outline-none"
               >
-                <option value="TEMPORARY">Temporary (ad-hoc huddle)</option>
-                {canCreatePermanent && <option value="PERMANENT">Permanent (always-on)</option>}
+                <option value="TEMPORARY">Scheduled / One-Time Meeting</option>
+                {canCreatePermanent && <option value="PERMANENT">Team Room (Recurring)</option>}
               </select>
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium text-ink-muted">Capacity</label>
-              <input
-                type="number"
-                min={2}
-                max={100}
-                value={capacity}
-                onChange={(e) => setCapacity(Number(e.target.value))}
-                className="w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink focus:border-brand-400 focus:outline-none"
-              />
             </div>
             <div className="sm:col-span-2">
               <label className="mb-1 block text-xs font-medium text-ink-muted">Description (optional)</label>
@@ -437,7 +429,7 @@ export default function RoomsPage() {
                     letterSpacing: '0.03em',
                   }}
                 >
-                  {r.type}
+                  {r.type === 'PERMANENT' ? 'TEAM ROOM' : 'SCHEDULED'}
                 </span>
               </div>
 
@@ -445,16 +437,6 @@ export default function RoomsPage() {
                 <p style={{ fontSize: 13, color: '#64748b', minHeight: 38, margin: 0 }}>
                   {r.description || 'Open virtual office room for team audio, video, and screen sharing.'}
                 </p>
-
-                <div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 4 }}>
-                    <span style={{ color: '#64748b' }}>Capacity</span>
-                    <span style={{ fontWeight: 600, color: '#0f172a' }}>Up to {r.capacity}</span>
-                  </div>
-                  <div style={{ height: 6, borderRadius: 99, backgroundColor: '#f1f5f9', overflow: 'hidden' }}>
-                    <div style={{ width: '20%', height: '100%', backgroundColor: '#1677ff', borderRadius: 99 }} />
-                  </div>
-                </div>
 
                 {r.scheduled_at && (
                   <p style={{ margin: 0, display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, fontWeight: 500, color: '#2563eb' }}>
