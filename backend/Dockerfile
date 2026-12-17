@@ -39,6 +39,6 @@ COPY migrations ./migrations
 COPY app ./app
 USER appuser
 EXPOSE 8000
-# Shell-form with exec: expands the platform-provided $PORT, binds 0.0.0.0, and makes uvicorn PID 1
-# so SIGTERM reaches it for graceful shutdown. Falls back to 8000 when $PORT is unset (local runs).
-CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
+# Shell-form with exec: runs Alembic migrations then expands the platform-provided $PORT, binds 0.0.0.0,
+# and makes uvicorn PID 1 so SIGTERM reaches it for graceful shutdown. Falls back to 8000 when $PORT is unset.
+CMD ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]

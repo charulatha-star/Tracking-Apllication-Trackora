@@ -7,7 +7,9 @@ class UserRole(StrEnum):
     SUPER_ADMIN = "SUPER_ADMIN"
     ADMIN = "ADMIN"
     MANAGER = "MANAGER"
+    TEAM_LEAD = "TEAM_LEAD"
     EMPLOYEE = "EMPLOYEE"
+    GUEST = "GUEST"
 
 
 class EmploymentStatus(StrEnum):
